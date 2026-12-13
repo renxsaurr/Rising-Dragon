@@ -96,36 +96,36 @@ export default function BranchReportSessions({ sessions }: {
         {search.trim() && <p className="text-sm text-gray-600" aria-live="polite">{matchingSessions.length} of {sessions.length} sessions match</p>}
       </div>
       <div className="hidden overflow-x-auto border-y border-gray-200 md:block print:block print:overflow-visible">
-        <table className="system-data-table branch-report-table w-full min-w-[1000px] border-collapse">
+        <table className="system-data-table branch-report-table w-full min-w-[1000px] border-collapse print:min-w-0">
           <thead>
             <tr className="border-b border-gray-200">
-              <th scope="col" className="w-16 px-5 py-5 text-left text-[15px] font-medium text-gray-600">#</th>
-              <th scope="col" className="px-5 py-5 text-left text-[15px] font-medium text-gray-600">Session</th>
-              <th scope="col" className="px-5 py-5 text-left text-[15px] font-medium text-gray-600">Branch · coach</th>
-              <th scope="col" className="px-5 py-5 text-left text-[15px] font-medium text-gray-600">Status</th>
-              <th scope="col" className="px-5 py-5 text-left text-[15px] font-medium text-gray-600">Recording</th>
-              <th scope="col" className="px-5 py-5 text-right text-[15px] font-medium text-gray-600">Action</th>
+              <th scope="col" className="w-16 px-5 py-5 text-left text-[15px] font-medium text-gray-600 print:px-1.5 print:py-2 print:text-xs">#</th>
+              <th scope="col" className="px-5 py-5 text-left text-[15px] font-medium text-gray-600 print:px-1.5 print:py-2 print:text-xs">Session</th>
+              <th scope="col" className="px-5 py-5 text-left text-[15px] font-medium text-gray-600 print:px-1.5 print:py-2 print:text-xs">Branch · coach</th>
+              <th scope="col" className="px-5 py-5 text-left text-[15px] font-medium text-gray-600 print:px-1.5 print:py-2 print:text-xs">Status</th>
+              <th scope="col" className="px-5 py-5 text-left text-[15px] font-medium text-gray-600 print:px-1.5 print:py-2 print:text-xs">Recording</th>
+              <th scope="col" className="px-5 py-5 text-right text-[15px] font-medium text-gray-600 print:px-1.5 print:py-2 print:text-xs">Action</th>
             </tr>
           </thead>
           <PaginatedTableRows itemLabel="class sessions" pageSize={10} colSpan={6}>
             {matchingSessions.map((session, index) => (
               <tr key={session.id} className="border-b border-gray-100 print:break-inside-avoid">
-                <td className="w-16 px-5 py-7 text-left align-middle text-base font-medium tabular-nums text-gray-700">{index + 1}</td>
-                <th scope="row" className="px-5 py-7 text-left align-middle text-base font-medium text-gray-950">
-                  <span className="block whitespace-nowrap">{formatSessionDate(session.date)}</span>
-                  <span className="mt-1 block whitespace-nowrap text-sm font-normal text-gray-600">{formatTimeRange(session.timeStart, session.timeEnd)}</span>
+                <td className="w-16 px-5 py-7 text-left align-middle text-base font-medium tabular-nums text-gray-700 print:px-1.5 print:py-2 print:text-xs">{index + 1}</td>
+                <th scope="row" className="px-5 py-7 text-left align-middle text-base font-medium text-gray-950 print:px-1.5 print:py-2 print:text-xs">
+                  <span className="block whitespace-nowrap print:whitespace-normal">{formatSessionDate(session.date)}</span>
+                  <span className="mt-1 block whitespace-nowrap text-sm font-normal text-gray-600 print:whitespace-normal print:text-xs">{formatTimeRange(session.timeStart, session.timeEnd)}</span>
                 </th>
-                <td className="px-5 py-7 align-middle text-base font-medium text-gray-950">
+                <td className="px-5 py-7 align-middle text-base font-medium text-gray-950 print:px-1.5 print:py-2 print:text-xs">
                   <span className="block">{session.branchName}</span>
-                  <span className="mt-1 block text-sm font-normal text-gray-600">{session.coachName}</span>
+                  <span className="mt-1 block text-sm font-normal text-gray-600 print:text-xs">{session.coachName}</span>
                 </td>
-                <td className="px-5 py-7 align-middle"><StatusCounts session={session} /></td>
-                <td className="px-5 py-7 align-middle"><RecordingCell session={session} /></td>
-                <td className="px-5 py-7 text-right align-middle">
+                <td className="px-5 py-7 align-middle print:px-1.5 print:py-2"><StatusCounts session={session} /></td>
+                <td className="px-5 py-7 align-middle print:px-1.5 print:py-2"><RecordingCell session={session} /></td>
+                <td className="px-5 py-7 text-right align-middle print:px-1.5 print:py-2">
                   {!session.cancelled && (
                     <Link
                       href={`/attendance?date=${session.date}&branchId=${session.branchId}&scheduleId=${session.id}`}
-                      className="whitespace-nowrap text-sm font-semibold text-gray-800 underline decoration-gray-300 underline-offset-2 hover:text-black"
+                      className="whitespace-nowrap text-sm font-semibold text-gray-800 underline decoration-gray-300 underline-offset-2 hover:text-black print:whitespace-normal print:text-xs"
                     >
                       Open attendance
                     </Link>
