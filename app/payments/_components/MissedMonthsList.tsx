@@ -4,6 +4,8 @@ import { paymentsHref } from './payments-url'
 import { formatCoverage } from '@/utils/payment-fees'
 import type { MissedStudent } from '@/utils/payment-records'
 import PaginatedTableRows from '@/components/PaginatedTableRows'
+import PaginatedListItems from '@/components/PaginatedListItems'
+import MobileCard from '@/components/MobileCard'
 
 const TH = 'px-3 py-2.5 text-[11px] font-semibold uppercase tracking-wider text-gray-600'
 
@@ -20,7 +22,7 @@ export default function MissedMonthsList({
 }) {
   return (
     <>
-      <div className="overflow-x-auto">
+      <div className="hidden overflow-x-auto md:block">
         <table className="system-data-table w-full min-w-[560px] border-collapse text-left">
           <thead className="border-b border-gray-100 bg-gray-50">
             <tr>
@@ -57,6 +59,33 @@ export default function MissedMonthsList({
             ))}
           </PaginatedTableRows>
         </table>
+      </div>
+      <div className="divide-y divide-gray-100 md:hidden">
+        <PaginatedListItems itemLabel="missed payment records">
+          {students.map((student) => (
+            <MobileCard
+              key={student.studentId}
+              title={student.name}
+              titleNote={showBranch ? <span className="ml-2 text-xs font-normal text-gray-400">{student.branchName}</span> : undefined}
+              pill={<span className="whitespace-nowrap rounded-full bg-amber-50 px-2.5 py-1 text-xs font-semibold text-amber-700 ring-1 ring-inset ring-amber-200">{student.months.length} month{student.months.length === 1 ? '' : 's'}</span>}
+              fields={[
+                {
+                  label: 'Months missed',
+                  full: true,
+                  value: (
+                    <span className="flex flex-wrap gap-1.5">
+                      {student.months.map((month) => (
+                        <Link key={month} href={paymentsHref({ month, branch, filter: 'all', tab: 'notpaid' })} scroll={false} className={`rounded-full bg-amber-50 px-2 py-0.5 text-[11px] font-medium text-amber-800 ring-1 ring-inset ring-amber-200 hover:bg-amber-100 ${FOCUS_RING}`}>
+                          {formatCoverage(`${month}-01`, 1)}
+                        </Link>
+                      ))}
+                    </span>
+                  ),
+                },
+              ]}
+            />
+          ))}
+        </PaginatedListItems>
       </div>
     </>
   )

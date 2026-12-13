@@ -3,6 +3,8 @@ import { cookies } from "next/headers";
 import { notFound, redirect } from "next/navigation";
 import DashboardShell from "@/components/DashboardShell";
 import PaginatedTableRows from "@/components/PaginatedTableRows";
+import PaginatedListItems from "@/components/PaginatedListItems";
+import MobileCard from "@/components/MobileCard";
 import { createClient } from "@/utils/supabase/server";
 import { createAdminClient } from "@/utils/supabase/admin";
 import { getCurrentUser } from "@/utils/getCurrentUser";
@@ -199,7 +201,8 @@ export default async function StudentAttendanceHistoryPage({
         {history.length === 0 ? (
           <p className="border-b border-gray-200 px-5 py-12 text-center text-sm text-gray-600">No attendance has been recorded for this student yet.</p>
         ) : (
-          <div className="overflow-x-auto border-b border-gray-200 bg-white">
+          <div className="border-b border-gray-200 bg-white">
+            <div className="hidden overflow-x-auto md:block">
             <table aria-label="Student attendance history" className="w-full min-w-[900px] table-fixed border-collapse bg-white text-left text-sm text-gray-950">
               <colgroup>
                 <col className="w-[5%]" />
@@ -237,6 +240,24 @@ export default async function StudentAttendanceHistoryPage({
                 ))}
               </PaginatedTableRows>
             </table>
+            </div>
+            <div className="divide-y divide-gray-100 md:hidden">
+              <PaginatedListItems itemLabel="attendance records">
+                {history.map(({ row, schedule }, index) => (
+                  <MobileCard
+                    key={row.schedule_id}
+                    title={readableDate(schedule.date)}
+                    pill={<span className="inline-flex items-center gap-1.5 whitespace-nowrap rounded-full bg-gray-50 px-2.5 py-1 text-xs font-medium text-gray-950 ring-1 ring-inset ring-gray-200"><span aria-hidden="true" className={`h-1.5 w-1.5 rounded-full ${attendanceStatusDot[row.status]}`} />{row.status}</span>}
+                    fields={[
+                      { label: "#", value: index + 1 },
+                      { label: "Branch", value: schedule.branch?.name ?? "—" },
+                      { label: "Class time", value: `${formatTime(schedule.time_start)}–${formatTime(schedule.time_end)}` },
+                      { label: "Coach", value: schedule.coach ? fullName(schedule.coach) : "—", full: true },
+                    ]}
+                  />
+                ))}
+              </PaginatedListItems>
+            </div>
           </div>
         )}
       </section>

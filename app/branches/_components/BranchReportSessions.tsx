@@ -4,6 +4,8 @@ import { useMemo, useState } from 'react'
 import Link from 'next/link'
 import { Search, X } from 'lucide-react'
 import PaginatedTableRows from '@/components/PaginatedTableRows'
+import PaginatedListItems from '@/components/PaginatedListItems'
+import MobileCard from '@/components/MobileCard'
 import type { BranchReportSession } from '@/utils/branch-reports'
 import { formatTimeRange } from '@/utils/dates'
 
@@ -93,7 +95,7 @@ export default function BranchReportSessions({ sessions }: {
         </label>
         {search.trim() && <p className="text-sm text-gray-600" aria-live="polite">{matchingSessions.length} of {sessions.length} sessions match</p>}
       </div>
-      <div className="overflow-x-auto border-y border-gray-200">
+      <div className="hidden overflow-x-auto border-y border-gray-200 md:block print:block print:overflow-visible">
         <table className="system-data-table branch-report-table w-full min-w-[1000px] border-collapse">
           <thead>
             <tr className="border-b border-gray-200">
@@ -134,6 +136,36 @@ export default function BranchReportSessions({ sessions }: {
           </PaginatedTableRows>
           {matchingSessions.length === 0 && <tbody><tr><td colSpan={6} className="px-5 py-8 text-center text-sm text-gray-600">{search.trim() ? 'No sessions match your search.' : 'No class sessions match this period and branch selection.'}</td></tr></tbody>}
         </table>
+      </div>
+      <div className="divide-y divide-gray-100 border-y border-gray-200 md:hidden print:hidden">
+        {matchingSessions.length === 0 ? (
+          <p className="px-4 py-8 text-center text-sm text-gray-600">{search.trim() ? 'No sessions match your search.' : 'No class sessions match this period and branch selection.'}</p>
+        ) : (
+          <PaginatedListItems itemLabel="class sessions" pageSize={10}>
+            {matchingSessions.map((session, index) => (
+              <MobileCard
+                key={session.id}
+                title={formatSessionDate(session.date)}
+                titleNote={<span className="ml-2 text-xs font-normal text-gray-600">#{index + 1}</span>}
+                pill={<span className="text-xs font-medium text-gray-600">{formatTimeRange(session.timeStart, session.timeEnd)}</span>}
+                fields={[
+                  { label: 'Branch', value: session.branchName },
+                  { label: 'Coach', value: session.coachName },
+                  { label: 'Status', value: <StatusCounts session={session} />, full: true },
+                  { label: 'Recording', value: <RecordingCell session={session} />, full: true },
+                ]}
+                actions={!session.cancelled && (
+                  <Link
+                    href={`/attendance?date=${session.date}&branchId=${session.branchId}&scheduleId=${session.id}`}
+                    className="inline-flex min-h-[44px] items-center justify-center rounded-lg border border-gray-200 px-4 text-sm font-semibold text-gray-800 hover:bg-gray-100 hover:text-black"
+                  >
+                    Open attendance
+                  </Link>
+                )}
+              />
+            ))}
+          </PaginatedListItems>
+        )}
       </div>
     </section>
   )
