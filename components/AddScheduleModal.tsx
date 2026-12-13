@@ -151,7 +151,7 @@ export default function AddScheduleModal({
       onClick={onClose}
     >
       <div
-        className={`bg-white rounded-2xl p-6 w-full max-w-sm shadow-xl transition-all duration-150 ${
+        className={`bg-white rounded-2xl p-6 w-full max-w-sm max-h-[90vh] overflow-y-auto shadow-xl transition-all duration-150 ${
           visible ? 'opacity-100 scale-100' : 'opacity-0 scale-95'
         }`}
         onClick={(e) => e.stopPropagation()}
@@ -184,7 +184,7 @@ export default function AddScheduleModal({
             <input type="date" value={date} disabled={isRecurringOccurrence} onChange={(e) => setDate(e.target.value)} className={`${inputClass} disabled:cursor-not-allowed disabled:bg-gray-50 disabled:text-gray-500`} />
           </div>
 
-          <div className="grid grid-cols-2 gap-3">
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
             <div>
               <label className={labelClass}>Branch</label>
               <div className="relative">

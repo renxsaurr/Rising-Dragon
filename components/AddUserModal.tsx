@@ -79,7 +79,7 @@ export default function AddUserModal({ branches }: { branches: Branch[] }) {
 
   return (
     <>
-      <button onClick={() => setIsOpen(true)} className="inline-flex items-center gap-2 rounded-lg bg-black px-4 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-gray-800">
+      <button onClick={() => setIsOpen(true)} className="inline-flex w-full items-center justify-center gap-2 rounded-lg bg-black px-4 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-gray-800 sm:w-auto">
         <span aria-hidden="true">+</span> Add user
       </button>
 

@@ -78,7 +78,7 @@ export default function AddBranchModal() {
     <>
       <button
         onClick={() => setIsOpen(true)}
-        className="bg-black hover:bg-gray-800 text-white text-[14px] font-semibold px-5 py-2.5 rounded-lg transition-colors"
+        className="w-full sm:w-auto bg-black hover:bg-gray-800 text-white text-[14px] font-semibold px-5 py-2.5 rounded-lg transition-colors"
       >
         + Add Branch
       </button>
