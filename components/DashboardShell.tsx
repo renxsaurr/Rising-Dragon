@@ -1,6 +1,6 @@
 "use client";
 
-import { MouseEvent, ReactNode, useState } from "react";
+import { MouseEvent, ReactNode, useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import Image from "next/image";
 import { usePathname } from "next/navigation";
@@ -230,10 +230,60 @@ export default function DashboardShell({
   const [pendingHref, setPendingHref] = useState<string | null>(null);
   const [lastPathname, setLastPathname] = useState(pathname);
   const [sidebarOpen, setSidebarOpen] = useState(sidebarOpenMemory);
+  // Phone/tablet off-canvas navigation drawer. Starts closed so SSR and the
+  // first client render agree (no window measurement during render).
+  const [drawerOpen, setDrawerOpen] = useState(false);
+  const drawerTriggerRef = useRef<HTMLButtonElement | null>(null);
+  const drawerCloseRef = useRef<HTMLButtonElement | null>(null);
+  const drawerRef = useRef<HTMLDivElement | null>(null);
   if (lastPathname !== pathname) {
     setLastPathname(pathname);
     setPendingHref(null);
+    if (drawerOpen) setDrawerOpen(false);
   }
+
+  // While the drawer is open: close on Escape, lock page scrolling, move focus
+  // into the drawer, and return focus to the trigger when it closes.
+  useEffect(() => {
+    if (!drawerOpen) return;
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key === "Escape") {
+        setDrawerOpen(false);
+        return;
+      }
+      // Keep Tab / Shift+Tab focus inside the open drawer.
+      if (event.key !== "Tab") return;
+      const container = drawerRef.current;
+      if (!container) return;
+      const focusable = Array.from(
+        container.querySelectorAll<HTMLElement>(
+          'a[href], button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])',
+        ),
+      ).filter((element) => element.offsetParent !== null);
+      if (focusable.length === 0) return;
+      const first = focusable[0];
+      const last = focusable[focusable.length - 1];
+      const active = document.activeElement;
+      if (event.shiftKey) {
+        if (active === first || !container.contains(active)) {
+          event.preventDefault();
+          last.focus();
+        }
+      } else if (active === last || !container.contains(active)) {
+        event.preventDefault();
+        first.focus();
+      }
+    };
+    document.addEventListener("keydown", onKeyDown);
+    const previousOverflow = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    drawerCloseRef.current?.focus();
+    return () => {
+      document.removeEventListener("keydown", onKeyDown);
+      document.body.style.overflow = previousOverflow;
+      drawerTriggerRef.current?.focus();
+    };
+  }, [drawerOpen]);
 
   const matches = (path: string, href: string) =>
     path === href || path.startsWith(`${href}/`);
@@ -242,6 +292,10 @@ export default function DashboardShell({
   const toggleSidebar = () => {
     sidebarOpenMemory = !sidebarOpen;
     setSidebarOpen(sidebarOpenMemory);
+  };
+  const openDrawer = (event: MouseEvent<HTMLButtonElement>) => {
+    drawerTriggerRef.current = event.currentTarget;
+    setDrawerOpen(true);
   };
 
   const handleNavClick =
@@ -258,20 +312,30 @@ export default function DashboardShell({
       setPendingHref(href);
     };
 
+  // One nav renderer, reused by the desktop sidebar, the tablet rail, and the
+  // drawer. `expanded` shows labels + roomy spacing; `large` gives 44px tap
+  // targets on phones; `onNavigate` lets the drawer close itself on a tap.
+  type NavOpts = { onNavigate?: () => void; large?: boolean };
+
   const navLink = (
     href: string,
     label: string,
     Icon: () => React.ReactElement,
+    expanded: boolean,
+    opts?: NavOpts,
   ) => {
     const active = isActive(href);
     return (
       <Link
         key={href}
         href={href}
-        onClick={handleNavClick(href)}
+        onClick={(event) => {
+          handleNavClick(href)(event);
+          opts?.onNavigate?.();
+        }}
         aria-current={active ? "page" : undefined}
-        title={!sidebarOpen ? label : undefined}
-        className={`relative flex items-center rounded-lg py-2.5 text-[14px] font-medium transition-colors ${sidebarOpen ? "gap-3 px-3.5" : "justify-center px-2"} ${
+        title={expanded ? undefined : label}
+        className={`relative flex items-center rounded-lg text-[14px] font-medium transition-colors ${opts?.large ? "py-3" : "py-2.5"} ${expanded ? "gap-3 px-3.5" : "justify-center px-2"} ${
           active
             ? "bg-red-600 text-white"
             : "text-gray-700 hover:bg-gray-100 hover:text-gray-950"
@@ -284,47 +348,112 @@ export default function DashboardShell({
           />
         )}
         <Icon />
-        {sidebarOpen && <span>{label}</span>}
+        {expanded && <span>{label}</span>}
       </Link>
     );
   };
 
-  const renderItem = (item: {
-    label: string;
-    href: string;
-    icon: () => React.ReactElement;
-    soon: boolean;
-  }) => {
-    if (!item.soon) return navLink(item.href, item.label, item.icon);
+  const renderItem = (
+    item: {
+      label: string;
+      href: string;
+      icon: () => React.ReactElement;
+      soon: boolean;
+    },
+    expanded: boolean,
+    opts?: NavOpts,
+  ) => {
+    if (!item.soon) return navLink(item.href, item.label, item.icon, expanded, opts);
     const Icon = item.icon;
     return (
       <div
         key={item.href}
         title="Coming soon"
-        className="flex cursor-not-allowed items-center justify-between rounded-lg px-3.5 py-2.5 text-[14px] font-medium text-gray-400"
+        className={`flex cursor-not-allowed items-center rounded-lg px-3.5 py-2.5 text-[14px] font-medium text-gray-400 ${expanded ? "justify-between" : "justify-center"}`}
       >
         <div className="flex items-center gap-3">
           <Icon />
-          {item.label}
+          {expanded && item.label}
         </div>
-        <span className="rounded-md bg-gray-100 px-1.5 py-0.5 text-[10px] font-semibold text-gray-500">
-          Soon
-        </span>
+        {expanded && (
+          <span className="rounded-md bg-gray-100 px-1.5 py-0.5 text-[10px] font-semibold text-gray-500">
+            Soon
+          </span>
+        )}
       </div>
     );
   };
 
-  const sectionLabel = (label: string) =>
-    sidebarOpen ? (
+  const sectionLabel = (label: string, expanded: boolean) =>
+    expanded ? (
       <p className="mt-5 mb-1.5 border-t border-gray-200 px-3.5 pt-5 text-[12px] font-medium text-gray-500">
         {label}
       </p>
     ) : null;
 
+  const renderNav = (expanded: boolean, opts?: NavOpts) => (
+    <>
+      {navLink("/dashboard", "Dashboard", GridIcon, expanded, opts)}
+      {workspaceItems
+        .filter((item) => item.show)
+        .map((item) => renderItem(item, expanded, opts))}
+      {isHeadCoach && (
+        <>
+          {sectionLabel("Report", expanded)}
+          {reportItems
+            .filter((item) => item.show)
+            .map((item) => renderItem(item, expanded, opts))}
+        </>
+      )}
+      {sectionLabel("System", expanded)}
+      {systemItems
+        .filter((item) => item.show)
+        .map((item) => renderItem(item, expanded, opts))}
+    </>
+  );
+
   return (
     <ActionFeedbackProvider>
     <div data-shell="root" className="flex h-dvh w-full overflow-hidden bg-white">
-      <aside data-shell="sidebar" className={`flex h-full shrink-0 flex-col border-r border-gray-200 bg-white transition-[width] duration-200 ${sidebarOpen ? "w-64" : "w-[72px]"}`}>
+      {/* Tablet icon rail (md to below lg): icons only, Menu opens the drawer. */}
+      <aside
+        data-shell="sidebar-rail"
+        className="hidden h-full w-[72px] shrink-0 flex-col border-r border-gray-200 bg-white md:flex lg:hidden"
+      >
+        <Link
+          href="/dashboard"
+          onClick={handleNavClick("/dashboard")}
+          title="Rising Dragon Taekwondo"
+          className="flex items-center justify-center px-2 pt-7 pb-5"
+        >
+          <span className="relative h-11 w-11 shrink-0 overflow-hidden rounded-full ring-2 ring-gray-200">
+            <Image src="/logo.png" alt="" fill sizes="44px" className="scale-[1.18] object-cover" priority />
+          </span>
+        </Link>
+        <button
+          type="button"
+          onClick={openDrawer}
+          aria-label="Open navigation menu"
+          aria-expanded={drawerOpen}
+          className="mx-3 mb-2 flex h-9 items-center justify-center rounded-lg text-gray-500 transition-colors hover:bg-gray-100 hover:text-gray-900"
+        >
+          <svg className="h-5 w-5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" aria-hidden="true">
+            <path d="M4 6h16M4 12h16M4 18h16" strokeLinecap="round" strokeWidth="1.8" />
+          </svg>
+        </button>
+        <nav className="no-scrollbar flex min-h-0 flex-1 flex-col gap-1 overflow-y-auto px-2">
+          {renderNav(false)}
+        </nav>
+        <div className="p-4">
+          <LogoutButton sidebarOpen={false} />
+        </div>
+      </aside>
+
+      {/* Desktop sidebar (lg and up): unchanged behaviour, collapse + memory. */}
+      <aside
+        data-shell="sidebar"
+        className={`hidden h-full shrink-0 flex-col border-r border-gray-200 bg-white transition-[width] duration-200 lg:flex ${sidebarOpen ? "w-64" : "w-[72px]"}`}
+      >
         <Link
           href="/dashboard"
           onClick={handleNavClick("/dashboard")}
@@ -367,16 +496,7 @@ export default function DashboardShell({
         </button>
 
         <nav className={`no-scrollbar flex min-h-0 flex-1 flex-col gap-1 overflow-y-auto ${sidebarOpen ? "px-3" : "px-2"}`}>
-          {navLink("/dashboard", "Dashboard", GridIcon)}
-          {workspaceItems.filter((item) => item.show).map(renderItem)}
-          {isHeadCoach && (
-            <>
-              {sectionLabel("Report")}
-              {reportItems.filter((item) => item.show).map(renderItem)}
-            </>
-          )}
-          {sectionLabel("System")}
-          {systemItems.filter((item) => item.show).map(renderItem)}
+          {renderNav(sidebarOpen)}
         </nav>
 
         <div className="p-4">
@@ -386,7 +506,18 @@ export default function DashboardShell({
 
       <div data-shell="content" className="flex min-h-0 min-w-0 flex-1 flex-col">
         <header data-shell="header" className="flex shrink-0 items-center justify-between gap-3 px-4 pb-5 pt-6 sm:gap-4 sm:px-6 sm:pt-7 lg:px-8">
-          <div className="min-w-0 flex-1">
+          <div className="flex min-w-0 flex-1 items-center gap-2 sm:gap-3">
+            <button
+              type="button"
+              onClick={openDrawer}
+              aria-label="Open navigation menu"
+              aria-expanded={drawerOpen}
+              className="grid h-11 w-11 shrink-0 place-items-center rounded-lg text-gray-600 transition-colors hover:bg-gray-100 hover:text-gray-950 md:hidden"
+            >
+              <svg className="h-6 w-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" aria-hidden="true">
+                <path d="M4 6h16M4 12h16M4 18h16" strokeLinecap="round" strokeWidth="1.8" />
+              </svg>
+            </button>
             <h1 className="truncate text-[22px] font-semibold text-gray-900">
               {title}
             </h1>
@@ -409,11 +540,69 @@ export default function DashboardShell({
         <main
           data-shell="main"
           aria-busy={pendingHref ? true : undefined}
-          className={`no-scrollbar relative min-h-0 flex-1 overflow-y-auto px-8 pb-8 transition-opacity ${pendingHref ? "opacity-60" : ""}`}
+          className={`no-scrollbar relative min-h-0 flex-1 overflow-y-auto px-4 pb-6 transition-opacity sm:px-6 lg:px-8 ${pendingHref ? "opacity-60" : ""}`}
         >
           {children}
         </main>
       </div>
+
+      {/* Off-canvas navigation drawer for phones and tablets. */}
+      {drawerOpen && (
+        <div className="fixed inset-0 z-40 lg:hidden">
+          <div
+            onClick={() => setDrawerOpen(false)}
+            className="absolute inset-0 bg-gray-950/50"
+            aria-hidden
+          />
+          <div
+            ref={drawerRef}
+            role="dialog"
+            aria-modal="true"
+            aria-label="Navigation menu"
+            className="absolute inset-y-0 left-0 z-50 flex w-72 max-w-[85vw] flex-col border-r border-gray-200 bg-white shadow-2xl"
+          >
+            <div className="flex items-center justify-between gap-3 px-5 pt-6 pb-4">
+              <Link
+                href="/dashboard"
+                onClick={(event) => {
+                  handleNavClick("/dashboard")(event);
+                  setDrawerOpen(false);
+                }}
+                className="flex items-center gap-3"
+              >
+                <span className="relative h-11 w-11 shrink-0 overflow-hidden rounded-full ring-2 ring-gray-200">
+                  <Image src="/logo.png" alt="" fill sizes="44px" className="scale-[1.18] object-cover" priority />
+                </span>
+                <span className="leading-tight">
+                  <span className="block text-[15px] font-bold tracking-wide text-gray-950">
+                    RISING DRAGON
+                  </span>
+                  <span className="block text-[11px] font-medium tracking-[0.2em] text-gray-500">
+                    TAEKWONDO
+                  </span>
+                </span>
+              </Link>
+              <button
+                ref={drawerCloseRef}
+                type="button"
+                onClick={() => setDrawerOpen(false)}
+                aria-label="Close navigation menu"
+                className="grid h-11 w-11 shrink-0 place-items-center rounded-lg text-gray-500 transition-colors hover:bg-gray-100 hover:text-gray-950"
+              >
+                <svg className="h-6 w-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" aria-hidden="true">
+                  <path d="M6 6l12 12M18 6L6 18" strokeLinecap="round" strokeWidth="1.8" />
+                </svg>
+              </button>
+            </div>
+            <nav className="no-scrollbar flex min-h-0 flex-1 flex-col gap-1 overflow-y-auto px-3 pb-2">
+              {renderNav(true, { onNavigate: () => setDrawerOpen(false), large: true })}
+            </nav>
+            <div className="p-4">
+              <LogoutButton sidebarOpen />
+            </div>
+          </div>
+        </div>
+      )}
     </div>
     </ActionFeedbackProvider>
   );

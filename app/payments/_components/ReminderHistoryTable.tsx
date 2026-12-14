@@ -10,6 +10,8 @@ import type { HistoryRow } from '@/utils/reminder-history'
 import RowActionsMenu from '@/components/RowActionsMenu'
 import RowActionItem, { ROW_ACTION_CLASS } from '@/components/RowActionItem'
 import PaginatedTableRows from '@/components/PaginatedTableRows'
+import PaginatedListItems from '@/components/PaginatedListItems'
+import MobileCard from '@/components/MobileCard'
 
 const TH = 'px-4 py-4 text-left text-xs font-medium text-gray-500'
 
@@ -139,7 +141,8 @@ export default function ReminderHistoryTable({ rows, searchQuery }: { rows: Hist
           {rows.length === 0 ? 'No sent or failed reminders yet.' : `No reminders match “${searchQuery.trim()}”.`}
         </div>
       ) : (
-        <div className="overflow-x-auto">
+        <>
+        <div className="hidden overflow-x-auto md:block">
           <table aria-label="Reminder history" className="w-full min-w-[1040px] table-fixed border-collapse bg-white text-left text-sm text-gray-950">
             <thead className="border-b border-gray-200">
               <tr>
@@ -193,6 +196,30 @@ export default function ReminderHistoryTable({ rows, searchQuery }: { rows: Hist
             </PaginatedTableRows>
           </table>
         </div>
+        <div className="divide-y divide-gray-100 md:hidden">
+          <PaginatedListItems itemLabel="reminder history">
+            {visibleRows.map((row) => {
+              const time = rowTime(row)
+              return (
+                <MobileCard
+                  key={row.id}
+                  id={`reminder-${row.id}-card`}
+                  title={<button type="button" onClick={() => setDetailsId(row.id)} className={`rounded text-left text-sm font-semibold text-gray-900 hover:underline ${FOCUS_RING}`}>{row.studentName}</button>}
+                  pill={<StatusText status={row.status} />}
+                  fields={[
+                    { label: 'Date', value: `${formatDay(time)} · ${formatTime(time)}` },
+                    { label: 'Branch', value: row.branchName },
+                    { label: 'Payment', value: row.amount === null ? '—' : formatPeso(row.amount) },
+                    { label: 'Type', value: row.reminderType },
+                    { label: 'Sent to', value: row.recipientEmail, full: true },
+                  ]}
+                  actions={<ReminderRowActions row={row} onView={() => setDetailsId(row.id)} onRetry={() => setRetryId(row.id)} />}
+                />
+              )
+            })}
+          </PaginatedListItems>
+        </div>
+        </>
       )}
 
       {details && <ReminderDetailsModal row={details} onClose={closeDetails} />}

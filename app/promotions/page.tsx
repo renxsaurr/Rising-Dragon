@@ -11,6 +11,8 @@ import PromoteStudentModal from "@/components/PromoteStudentModal";
 import RowActionsMenu from "@/components/RowActionsMenu";
 import RowActionItem from "@/components/RowActionItem";
 import PaginatedTableRows from "@/components/PaginatedTableRows";
+import PaginatedListItems from "@/components/PaginatedListItems";
+import MobileCard from "@/components/MobileCard";
 import PromotionFilters from "./_components/PromotionFilters";
 
 export const dynamic = "force-dynamic";
@@ -198,6 +200,8 @@ export default async function PromotionsPage({
             </p>
           </div>
         ) : (
+          <>
+            <div className="hidden overflow-x-auto md:block">
             <table className="w-full min-w-[640px] border-collapse text-left text-sm text-gray-950">
               <thead className="border-b border-gray-200 bg-white">
                 <tr>
@@ -256,6 +260,29 @@ export default async function PromotionsPage({
                 })}
               </PaginatedTableRows>
             </table>
+            </div>
+            <div className="divide-y divide-gray-100 md:hidden">
+              <PaginatedListItems itemLabel="students">
+                {filteredStudents.map((student, index) => {
+                  const fullName = [student.first_name, student.middle_name, student.last_name].filter(Boolean).join(" ");
+                  return (
+                    <MobileCard
+                      key={student.id}
+                      title={fullName}
+                      pill={<span className={`inline-flex whitespace-nowrap rounded-full bg-gray-50 px-2.5 py-1 text-xs font-medium ring-1 ring-inset ring-gray-200 ${beltTextColorClass(student.belt_level)}`}>{formatBeltLabel(student.belt_level)}</span>}
+                      fields={[
+                        { label: "#", value: index + 1 },
+                        { label: "Branch", value: student.branch?.name || "—" },
+                      ]}
+                      actions={
+                        <PromoteStudentModal studentId={student.id} studentName={fullName} currentBelt={student.belt_level} trigger={<button type="button" className="h-11 w-full rounded-lg bg-black px-4 text-sm font-semibold text-white transition-colors hover:bg-gray-800">Record promotion</button>} />
+                      }
+                    />
+                  );
+                })}
+              </PaginatedListItems>
+            </div>
+          </>
         )}
         </div>
       </section> : <section aria-labelledby="promotion-history-title">
@@ -272,7 +299,8 @@ export default async function PromotionsPage({
             </p>
           </div>
         ) : (
-          <div className="overflow-x-auto border-y border-gray-200 bg-white">
+          <div className="border-y border-gray-200 bg-white">
+            <div className="hidden overflow-x-auto md:block">
             <table className="w-full min-w-[760px] border-collapse text-left text-sm text-gray-950">
               <thead className="border-b border-gray-200 bg-white">
                 <tr>
@@ -337,6 +365,28 @@ export default async function PromotionsPage({
                 })}
               </PaginatedTableRows>
             </table>
+            </div>
+            <div className="divide-y divide-gray-100 md:hidden">
+              <PaginatedListItems itemLabel="promotion history">
+                {filteredHistory.map((item, index) => {
+                  const person = Array.isArray(item.student) ? item.student[0] : item.student;
+                  const name = person ? [person.first_name, person.middle_name, person.last_name].filter(Boolean).join(" ") : "Unknown student";
+                  return (
+                    <MobileCard
+                      key={item.id}
+                      title={name}
+                      fields={[
+                        { label: "#", value: index + 1 },
+                        { label: "Old belt", value: <span className={beltTextColorClass(item.old_belt)}>{formatBeltLabel(item.old_belt)}</span> },
+                        { label: "New belt", value: <span className={beltTextColorClass(item.new_belt)}>{formatBeltLabel(item.new_belt)}</span> },
+                        { label: "Date of promotion", value: new Date(`${item.date}T12:00:00`).toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" }) },
+                        { label: "Recorded by", value: coachNames.get(Number(item.coach_id)) || "Unknown coach", full: true },
+                      ]}
+                    />
+                  );
+                })}
+              </PaginatedListItems>
+            </div>
           </div>
         )}
       </section>}

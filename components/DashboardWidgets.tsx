@@ -1,5 +1,7 @@
 import Link from 'next/link'
 import PaginatedTableRows from '@/components/PaginatedTableRows'
+import PaginatedListItems from '@/components/PaginatedListItems'
+import MobileCard from '@/components/MobileCard'
 import type { ReactNode } from 'react'
 
 export function Card({ title, chip, action, children, className = '', contentClassName = '', titleClassName = '', flush = false }: {
@@ -136,7 +138,8 @@ export type ClassRow = { id: number; date: string; time: string; branch: string;
 
 export function ClassTable({ rows, showDate = false }: { rows: ClassRow[]; showDate?: boolean }) {
   return (
-    <div className="overflow-x-auto">
+    <>
+      <div className="hidden overflow-x-auto md:block">
       <table className="system-data-table w-full min-w-[560px]">
         <thead>
           <tr className="border-b border-gray-100">
@@ -165,7 +168,24 @@ export function ClassTable({ rows, showDate = false }: { rows: ClassRow[]; showD
           ))}
         </PaginatedTableRows>
       </table>
-    </div>
+      </div>
+      <div className="divide-y divide-gray-100 md:hidden">
+        <PaginatedListItems itemLabel="scheduled classes">
+          {rows.map((row, index) => (
+            <MobileCard
+              key={row.id}
+              title={<Link href={`/attendance?date=${row.date}&scheduleId=${row.id}`} className="text-gray-900 hover:text-red-600">{row.branch}</Link>}
+              pill={<StatusDot tone={row.status.tone} label={row.status.label} />}
+              fields={[
+                { label: 'No.', value: String(index + 1).padStart(2, '0') },
+                { label: showDate ? 'Date & time' : 'Time', value: showDate ? `${new Date(`${row.date}T12:00:00`).toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric' })}, ${row.time}` : row.time },
+                { label: 'Coach', value: <span className="flex items-center gap-2.5"><Avatar name={row.coach} />{row.coach}</span>, full: true },
+              ]}
+            />
+          ))}
+        </PaginatedListItems>
+      </div>
+    </>
   )
 }
 

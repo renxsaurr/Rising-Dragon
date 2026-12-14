@@ -267,7 +267,7 @@ export default function SchedulePlanningPanel({
     </div>
   )
 
-  const scheduleAction = <button type="button" onClick={() => setWeeklyScheduleOpen(true)} className="inline-flex h-11 items-center gap-2 rounded-xl bg-black px-5 text-sm font-semibold text-white shadow-sm transition hover:bg-gray-800 focus:outline-none focus:ring-4 focus:ring-gray-200">
+  const scheduleAction = <button type="button" onClick={() => setWeeklyScheduleOpen(true)} className="inline-flex h-11 w-full items-center justify-center gap-2 rounded-xl bg-black px-5 text-sm font-semibold text-white shadow-sm transition hover:bg-gray-800 focus:outline-none focus:ring-4 focus:ring-gray-200 sm:w-auto">
     <span aria-hidden="true" className="text-lg leading-none">+</span> Add schedule
   </button>
 

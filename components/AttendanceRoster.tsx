@@ -82,6 +82,26 @@ export default function AttendanceRoster({
     setError('')
   }
 
+  // Student name link shared by the desktop grid and the phone cards: when
+  // there are unsaved marks it confirms before navigating away.
+  const studentNavProps = (studentId: number) => {
+    const href = `/attendance/history?studentId=${studentId}`
+    return {
+      href,
+      onClick: async (event: React.MouseEvent<HTMLAnchorElement>) => {
+        if (!dirty || event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return
+        event.preventDefault()
+        const confirmed = await confirmAction({
+          title: 'Leave without saving attendance?',
+          description: 'Your attendance changes for this class will be discarded.',
+          confirmLabel: 'Leave class',
+          danger: true,
+        })
+        if (confirmed) router.push(href)
+      },
+    }
+  }
+
   const addWalkIn = async () => {
     const id = Number(walkInId)
     if (!Number.isSafeInteger(id) || id <= 0) {
@@ -196,40 +216,76 @@ export default function AttendanceRoster({
       ) : visibleStudents.length === 0 ? (
         <p className="px-5 py-12 text-center text-sm text-gray-500">No students match this filter.</p>
       ) : (
-        <div className="max-h-[448px] overflow-auto overscroll-contain">
-          <div className="min-w-[720px]">
-            <div className="grid grid-cols-[minmax(240px,1fr)_repeat(4,minmax(112px,128px))] border-b border-gray-200 bg-white text-center">
-              <div className="px-5 py-3 text-left text-xs font-semibold text-gray-700">Student</div>
-              {STATUSES.map(({ value }) => <div key={value} className="border-l border-gray-200 px-2 py-3 text-xs font-semibold text-gray-700">{value}</div>)}
+        <>
+          {/* Desktop/tablet: the status grid, unchanged. */}
+          <div className="hidden max-h-[448px] overflow-auto overscroll-contain md:block">
+            <div className="min-w-[720px]">
+              <div className="grid grid-cols-[minmax(240px,1fr)_repeat(4,minmax(112px,128px))] border-b border-gray-200 bg-white text-center">
+                <div className="px-5 py-3 text-left text-xs font-semibold text-gray-700">Student</div>
+                {STATUSES.map(({ value }) => <div key={value} className="border-l border-gray-200 px-2 py-3 text-xs font-semibold text-gray-700">{value}</div>)}
+              </div>
+              <ul className="divide-y divide-gray-200 bg-white">
+                {visibleStudents.map((student) => {
+                  const fullName = [student.first_name, student.middle_name, student.last_name].filter(Boolean).join(' ')
+                  const status = statuses[student.id]
+                  const changed = status && status !== saved[student.id]
+                  return (
+                    <li key={student.id} className="grid min-h-[68px] grid-cols-[minmax(240px,1fr)_repeat(4,minmax(112px,128px))]">
+                      <div className="flex min-w-0 flex-col justify-center px-5 py-3">
+                        <Link
+                          {...studentNavProps(student.id)}
+                          className="break-words text-sm font-medium text-gray-900 hover:underline"
+                        >
+                          {fullName}
+                          {changed && <span className="ml-2 align-middle text-[10px] font-semibold uppercase tracking-wide text-red-600">Unsaved</span>}
+                        </Link>
+                        <p className="mt-0.5 text-xs text-gray-600"><span className={`font-medium ${beltTextColorClass(student.belt_level)}`}>{formatBeltLabel(student.belt_level)}</span> · {student.billing_plan === 'Per session' ? 'Per session' : 'Monthly'}</p>
+                      </div>
+                      {STATUSES.map(({ value, icon, selected }) => {
+                        const active = status === value
+                        return (
+                          <button
+                            key={value}
+                            type="button"
+                            onClick={() => mark(student.id, value)}
+                            disabled={!canMarkAttendance || student.billing_plan === 'Per session'}
+                            aria-label={`${active ? 'Selected: ' : 'Mark as '}${value} for ${fullName}`}
+                            aria-pressed={active}
+                            className={`group flex min-h-[68px] flex-col items-center justify-center gap-1 border-l border-gray-200 text-[11px] transition-colors disabled:cursor-not-allowed disabled:opacity-60 ${active ? selected : 'text-gray-400 hover:bg-gray-50 hover:text-gray-700'}`}
+                          >
+                            <span className={`text-base leading-none ${active ? '' : 'opacity-0 group-hover:opacity-60'}`} aria-hidden="true">{icon}</span>
+                            <span className={active ? 'font-medium' : 'sr-only'}>{value}</span>
+                          </button>
+                        )
+                      })}
+                    </li>
+                  )
+                })}
+              </ul>
             </div>
-            <ul className="divide-y divide-gray-200 bg-white">
-              {visibleStudents.map((student) => {
-                const fullName = [student.first_name, student.middle_name, student.last_name].filter(Boolean).join(' ')
-                const status = statuses[student.id]
-                const changed = status && status !== saved[student.id]
-                return (
-                  <li key={student.id} className="grid min-h-[68px] grid-cols-[minmax(240px,1fr)_repeat(4,minmax(112px,128px))]">
-                    <div className="flex min-w-0 flex-col justify-center px-5 py-3">
-                      <Link
-                        href={`/attendance/history?studentId=${student.id}`}
-                        onClick={async (event) => {
-                          if (!dirty || event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return
-                          event.preventDefault()
-                          const confirmed = await confirmAction({
-                            title: 'Leave without saving attendance?',
-                            description: 'Your attendance changes for this class will be discarded.',
-                            confirmLabel: 'Leave class',
-                            danger: true,
-                          })
-                          if (confirmed) router.push(`/attendance/history?studentId=${student.id}`)
-                        }}
-                        className="break-words text-sm font-medium text-gray-900 hover:underline"
-                      >
-                        {fullName}
-                        {changed && <span className="ml-2 align-middle text-[10px] font-semibold uppercase tracking-wide text-red-600">Unsaved</span>}
-                      </Link>
-                      <p className="mt-0.5 text-xs text-gray-600"><span className={`font-medium ${beltTextColorClass(student.belt_level)}`}>{formatBeltLabel(student.belt_level)}</span> · {student.billing_plan === 'Per session' ? 'Per session' : 'Monthly'}</p>
-                    </div>
+          </div>
+
+          {/* Phones: one card per student with the 4 status buttons below the
+              name, so the roster never scrolls sideways. */}
+          <ul className="max-h-[70vh] divide-y divide-gray-200 overflow-auto overscroll-contain bg-white md:hidden">
+            {visibleStudents.map((student) => {
+              const fullName = [student.first_name, student.middle_name, student.last_name].filter(Boolean).join(' ')
+              const status = statuses[student.id]
+              const changed = status && status !== saved[student.id]
+              const disabled = !canMarkAttendance || student.billing_plan === 'Per session'
+              return (
+                <li key={student.id} className="px-4 py-4">
+                  <div className="min-w-0">
+                    <Link
+                      {...studentNavProps(student.id)}
+                      className="break-words text-sm font-medium text-gray-900 hover:underline"
+                    >
+                      {fullName}
+                      {changed && <span className="ml-2 align-middle text-[10px] font-semibold uppercase tracking-wide text-red-600">Unsaved</span>}
+                    </Link>
+                    <p className="mt-0.5 text-xs text-gray-600"><span className={`font-medium ${beltTextColorClass(student.belt_level)}`}>{formatBeltLabel(student.belt_level)}</span> · {student.billing_plan === 'Per session' ? 'Per session' : 'Monthly'}</p>
+                  </div>
+                  <div className="mt-3 grid grid-cols-4 gap-2">
                     {STATUSES.map(({ value, icon, selected }) => {
                       const active = status === value
                       return (
@@ -237,22 +293,22 @@ export default function AttendanceRoster({
                           key={value}
                           type="button"
                           onClick={() => mark(student.id, value)}
-                          disabled={!canMarkAttendance || student.billing_plan === 'Per session'}
+                          disabled={disabled}
                           aria-label={`${active ? 'Selected: ' : 'Mark as '}${value} for ${fullName}`}
                           aria-pressed={active}
-                          className={`group flex min-h-[68px] flex-col items-center justify-center gap-1 border-l border-gray-200 text-[11px] transition-colors disabled:cursor-not-allowed disabled:opacity-60 ${active ? selected : 'text-gray-400 hover:bg-gray-50 hover:text-gray-700'}`}
+                          className={`flex min-h-[44px] flex-col items-center justify-center gap-0.5 rounded-lg border text-[11px] font-medium transition-colors disabled:cursor-not-allowed disabled:opacity-60 ${active ? `${selected} border-transparent` : 'border-gray-200 text-gray-500 hover:bg-gray-50 hover:text-gray-700'}`}
                         >
-                          <span className={`text-base leading-none ${active ? '' : 'opacity-0 group-hover:opacity-60'}`} aria-hidden="true">{icon}</span>
-                          <span className={active ? 'font-medium' : 'sr-only'}>{value}</span>
+                          <span className="text-base leading-none" aria-hidden="true">{icon}</span>
+                          <span>{value}</span>
                         </button>
                       )
                     })}
-                  </li>
-                )
-              })}
-            </ul>
-          </div>
-        </div>
+                  </div>
+                </li>
+              )
+            })}
+          </ul>
+        </>
       )}
 
       {canMarkAttendance && students.length > 0 && (

@@ -2,6 +2,8 @@ import { cookies } from 'next/headers'
 import { notFound, redirect } from 'next/navigation'
 import DashboardShell from '@/components/DashboardShell'
 import BackToDashboardButton from '@/components/BackToDashboardButton'
+import PaginatedListItems from '@/components/PaginatedListItems'
+import MobileCard from '@/components/MobileCard'
 import { getCurrentUser } from '@/utils/getCurrentUser'
 import { createClient } from '@/utils/supabase/server'
 import { getCoachBranchIdsForDate } from '@/utils/coach-access'
@@ -44,26 +46,49 @@ function RecordsTable({ headers, rows }: { headers: string[]; rows: DetailRow[] 
   if (!rows.length) return <p className="px-5 py-12 text-center text-sm text-gray-700">There are no records for this metric right now.</p>
 
   return (
-    <div className="overflow-x-auto">
-      <table className="min-w-full border-collapse text-left">
-        <thead className="bg-white text-sm text-gray-700">
-          <tr className="border-b border-gray-200">
-            {headers.map((header) => <th key={header} scope="col" className="whitespace-nowrap px-5 py-4 font-medium">{header}</th>)}
-          </tr>
-        </thead>
-        <tbody>
-          {rows.map((row) => (
-            <tr key={row.id} className="border-b border-gray-100 last:border-b-0">
-              {row.cells.map((cell, index) => (
-                <td key={`${row.id}-${index}`} className={`px-5 py-4 text-sm ${index === 0 ? 'text-gray-600' : 'font-medium text-gray-950'} ${cell.className ?? ''}`}>
-                  {cell.text}
-                </td>
-              ))}
+    <>
+      <div className="hidden overflow-x-auto md:block">
+        <table className="min-w-full border-collapse text-left">
+          <thead className="bg-white text-sm text-gray-700">
+            <tr className="border-b border-gray-200">
+              {headers.map((header) => <th key={header} scope="col" className="whitespace-nowrap px-5 py-4 font-medium">{header}</th>)}
             </tr>
-          ))}
-        </tbody>
-      </table>
-    </div>
+          </thead>
+          <tbody>
+            {rows.map((row) => (
+              <tr key={row.id} className="border-b border-gray-100 last:border-b-0">
+                {row.cells.map((cell, index) => (
+                  <td key={`${row.id}-${index}`} className={`px-5 py-4 text-sm ${index === 0 ? 'text-gray-600' : 'font-medium text-gray-950'} ${cell.className ?? ''}`}>
+                    {cell.text}
+                  </td>
+                ))}
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+      <div className="divide-y divide-gray-100 md:hidden">
+        <PaginatedListItems itemLabel="records">
+          {rows.map((row) => {
+            const titleCell = row.cells[1] ?? row.cells[0]
+            const fields = row.cells
+              .map((cell, index) => ({ cell, index }))
+              .filter(({ index }) => index !== 1)
+              .map(({ cell, index }) => ({
+                label: headers[index] ?? '',
+                value: <span className={cell.className}>{cell.text}</span>,
+              }))
+            return (
+              <MobileCard
+                key={row.id}
+                title={<span className={titleCell?.className}>{titleCell?.text}</span>}
+                fields={fields}
+              />
+            )
+          })}
+        </PaginatedListItems>
+      </div>
+    </>
   )
 }
 
